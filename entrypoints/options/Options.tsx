@@ -6,7 +6,6 @@ import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
-import { Slider } from '@/components/ui/slider';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, updateSettings, type Settings } from '@/lib/types';
@@ -19,11 +18,16 @@ const shortcutLabels = [
 export default function Options() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [commands, setCommands] = useState<chrome.commands.Command[] | null>(null);
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [shortcutError, setShortcutError] = useState('');
   const [opening, setOpening] = useState(false);
-  const saving = useRef(false);
+  const savedSettings = useRef<Settings | null>(null);
+  const pendingUpdates = useRef<Partial<Settings>[]>([]);
+
+  const refreshSettings = useCallback((value: Settings) => {
+    savedSettings.current = value;
+    setSettings(Object.assign({}, value, ...pendingUpdates.current));
+  }, []);
 
   const refreshCommands = useCallback(async () => {
     try {
@@ -36,13 +40,13 @@ export default function Options() {
 
   useEffect(() => {
     let active = true;
-    loadSettings().then(value => { if (active) setSettings(value); }).catch(() => {
+    loadSettings().then(value => { if (active && !savedSettings.current) refreshSettings(value); }).catch(() => {
       if (active) setError('无法读取设置，请重新打开设置页');
     });
     void refreshCommands();
     const onStorage = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area === 'sync' && changes[SETTINGS_KEY]) {
-        setSettings({ ...DEFAULT_SETTINGS, ...(changes[SETTINGS_KEY].newValue as Partial<Settings> | undefined) });
+        refreshSettings({ ...DEFAULT_SETTINGS, ...(changes[SETTINGS_KEY].newValue as Partial<Settings> | undefined) });
       }
     };
     const onVisible = () => { if (document.visibilityState === 'visible') void refreshCommands(); };
@@ -55,21 +59,24 @@ export default function Options() {
       window.removeEventListener('focus', refreshCommands);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [refreshCommands]);
+  }, [refreshCommands, refreshSettings]);
 
   async function update(patch: Partial<Settings>) {
-    if (!settings || saving.current) return;
-    saving.current = true;
-    setPending(true);
+    if (!savedSettings.current) return;
+    pendingUpdates.current.push(patch);
+    setSettings(current => current && { ...current, ...patch });
     setError('');
-    try {
-      const next = await updateSettings(patch);
-      setSettings(next);
-    } catch {
-      setError('保存失败，请重试');
-    } finally {
-      saving.current = false;
-      setPending(false);
+    if (pendingUpdates.current.length > 1) return;
+
+    // 串行保存，确保快速切换不会覆盖其他尚未保存的设置。
+    while (pendingUpdates.current.length > 0) {
+      try {
+        savedSettings.current = await updateSettings(pendingUpdates.current[0]!);
+      } catch {
+        setError('保存失败，请重试');
+      }
+      pendingUpdates.current.shift();
+      refreshSettings(savedSettings.current);
     }
   }
 
@@ -95,7 +102,7 @@ export default function Options() {
           </div>
         </header>
 
-        {settings && <fieldset disabled={pending} className="flex min-w-0 flex-col gap-8">
+        {settings && <div className="flex min-w-0 flex-col gap-8">
           <Card>
             <CardHeader>
               <CardTitle role="heading" aria-level={2}>显示</CardTitle>
@@ -104,41 +111,38 @@ export default function Options() {
               <FieldGroup className="gap-3">
                 <Field orientation="horizontal" className="gap-6">
                   <FieldLabel htmlFor="font-size">字号</FieldLabel>
-                  <Input
-                    key={settings.fontSize}
-                    id="font-size"
-                    type="number"
-                    min={10}
-                    max={24}
-                    step={1}
-                    defaultValue={settings.fontSize}
-                    className="w-20"
-                    onBlur={event => {
-                      const value = event.currentTarget.valueAsNumber;
-                      if (Number.isInteger(value) && value >= 10 && value <= 24) {
-                        if (value !== settings.fontSize) void update({ fontSize: value });
-                      } else {
-                        event.currentTarget.value = String(settings.fontSize);
-                      }
-                    }}
-                    onKeyDown={event => {
-                      if (event.key === 'Escape') event.currentTarget.value = String(settings.fontSize);
-                      if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
-                    }}
-                  />
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Input
+                      key={settings.fontSize}
+                      id="font-size"
+                      aria-describedby="font-size-unit"
+                      type="number"
+                      min={10}
+                      max={24}
+                      step={1}
+                      defaultValue={settings.fontSize}
+                      className="w-20"
+                      onBlur={event => {
+                        const value = event.currentTarget.valueAsNumber;
+                        if (Number.isInteger(value) && value >= 10 && value <= 24) {
+                          if (value !== settings.fontSize) void update({ fontSize: value });
+                        } else {
+                          event.currentTarget.value = String(settings.fontSize);
+                        }
+                      }}
+                      onKeyDown={event => {
+                        if (event.key === 'Escape') event.currentTarget.value = String(settings.fontSize);
+                        if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
+                      }}
+                    />
+                    <span id="font-size-unit" className="text-sm text-muted-foreground">px</span>
+                  </div>
                 </Field>
                 <SwitchField
                   id="highlight"
                   label="高亮当前标题"
-                  disabled={pending}
                   checked={settings.autoHighlightActive}
                   onCheckedChange={value => void update({ autoHighlightActive: value })}
-                />
-                <OpacityField
-                  key={settings.highlightOpacity}
-                  value={settings.highlightOpacity}
-                  disabled={pending || !settings.autoHighlightActive}
-                  onCommit={value => void update({ highlightOpacity: value })}
                 />
               </FieldGroup>
             </CardContent>
@@ -156,7 +160,6 @@ export default function Options() {
                     spacing={0}
                     aria-labelledby="scroll-position-label"
                     value={[settings.scrollPosition]}
-                    disabled={pending}
                     onValueChange={values => {
                       const value = values[0];
                       if (value === 'top' || value === 'fifth' || value === 'quarter' || value === 'center') void update({ scrollPosition: value });
@@ -172,14 +175,13 @@ export default function Options() {
                   id="blank-jump"
                   label="点击空白跳转"
                   description="点击有子标题的大纲行空白处时，跳转到标题；关闭时展开或折叠。"
-                  disabled={pending}
                   checked={settings.nonLeafBlankAreaJump}
                   onCheckedChange={value => void update({ nonLeafBlankAreaJump: value })}
                 />
               </FieldGroup>
             </CardContent>
           </Card>
-        </fieldset>}
+        </div>}
         <Card>
           <CardHeader className="items-center">
             <CardTitle role="heading" aria-level={2}>快捷键</CardTitle>
@@ -209,22 +211,20 @@ export default function Options() {
   );
 }
 
-function SwitchField({ id, label, description, checked, disabled, onCheckedChange }: {
+function SwitchField({ id, label, description, checked, onCheckedChange }: {
   id: string;
   label: string;
   description?: string;
   checked: boolean;
-  disabled: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
     <Field
       orientation="horizontal"
       className="cursor-pointer"
-      data-disabled={disabled}
       onClick={event => {
         // 标签和开关使用原生交互，仅补充说明与空白区域的点击。
-        if (disabled || (event.target as Element).closest('label, [role="switch"], input')) return;
+        if ((event.target as Element).closest('label, [role="switch"], input')) return;
         onCheckedChange(!checked);
       }}
     >
@@ -235,40 +235,9 @@ function SwitchField({ id, label, description, checked, disabled, onCheckedChang
       <Switch
         id={id}
         aria-describedby={description ? `${id}-description` : undefined}
-        disabled={disabled}
         checked={checked}
         onCheckedChange={onCheckedChange}
       />
-    </Field>
-  );
-}
-
-function OpacityField({ value, disabled, onCommit }: {
-  value: Settings['highlightOpacity'];
-  disabled: boolean;
-  onCommit: (value: Settings['highlightOpacity']) => void;
-}) {
-  const [draft, setDraft] = useState([value]);
-  return (
-    <Field orientation="horizontal" data-disabled={disabled}>
-      <FieldLabel id="opacity-label" htmlFor="opacity">高亮透明度</FieldLabel>
-      <div className="flex w-40 shrink-0 items-center gap-3">
-        <Slider
-          id="opacity"
-          aria-labelledby="opacity-label"
-          min={10}
-          max={50}
-          step={10}
-          value={draft}
-          disabled={disabled}
-          onValueChange={value => setDraft(value as Settings['highlightOpacity'][])}
-          onValueCommitted={value => {
-            const next = (Array.isArray(value) ? value[0] : value) as Settings['highlightOpacity'];
-            if (next !== undefined) onCommit(next);
-          }}
-        />
-        <output className="w-9 shrink-0 text-right text-sm tabular-nums text-muted-foreground">{draft[0]}%</output>
-      </div>
     </Field>
   );
 }

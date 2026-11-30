@@ -26,22 +26,6 @@ import { cn } from '@/lib/utils';
 import type { TreeNode, HeadingItem } from '@/lib/types';
 import { buildTree } from '@/lib/types';
 
-const ACTIVE_ROW_HIGHLIGHT_CLASS_MAP = {
-  10: 'bg-primary/2',
-  20: 'bg-primary/4',
-  30: 'bg-primary/6',
-  40: 'bg-primary/8',
-  50: 'bg-primary/10',
-} as const;
-
-function getActiveRowHighlightClass(opacity: number) {
-  return (
-    ACTIVE_ROW_HIGHLIGHT_CLASS_MAP[
-      opacity as keyof typeof ACTIVE_ROW_HIGHLIGHT_CLASS_MAP
-    ] ?? ACTIVE_ROW_HIGHLIGHT_CLASS_MAP[30]
-  );
-}
-
 /** Return the indices of all ancestor (non-leaf) nodes of the node with targetIndex */
 function findAncestors(nodes: TreeNode[], targetIndex: number): number[] {
   const result: number[] = [];
@@ -75,7 +59,6 @@ interface OutlineTreeProps {
   collapsedSet: Set<number>;
   onCollapsedSetChange: (set: Set<number>) => void;
   activeIndex?: number;
-  highlightOpacity?: number;
   nonLeafBlankAreaJump?: boolean;
   onJump: (index: number) => void;
   onHighlight: (index: number) => void;
@@ -90,7 +73,6 @@ const OutlineTree = forwardRef<OutlineTreeRef, OutlineTreeProps>(
       collapsedSet,
       onCollapsedSetChange,
       activeIndex,
-      highlightOpacity = 30,
       nonLeafBlankAreaJump = false,
       onJump,
       onHighlight,
@@ -321,7 +303,6 @@ const OutlineTree = forwardRef<OutlineTreeRef, OutlineTreeProps>(
             depth={0}
             collapsedSet={collapsedSet}
             activeIndex={activeIndex}
-            highlightOpacity={highlightOpacity}
             nonLeafBlankAreaJump={nonLeafBlankAreaJump}
             onToggle={toggleCollapse}
             onJump={onJump}
@@ -342,7 +323,6 @@ interface TreeNodeItemProps {
   depth: number;
   collapsedSet: Set<number>;
   activeIndex?: number;
-  highlightOpacity?: number;
   nonLeafBlankAreaJump?: boolean;
   portalContainer?: HTMLElement | null;
   onToggle: (index: number) => void;
@@ -358,7 +338,6 @@ function TreeNodeItem(props: TreeNodeItemProps) {
     depth,
     collapsedSet,
     activeIndex,
-    highlightOpacity = 30,
     nonLeafBlankAreaJump,
     portalContainer,
     onToggle,
@@ -386,11 +365,13 @@ function TreeNodeItem(props: TreeNodeItemProps) {
           render={<div />}
           data-active-row={isActive ? 'true' : undefined}
           className={cn(
-            'group flex min-w-full w-fit items-center gap-0 rounded-md py-0 pr-2 cursor-pointer hover:bg-accent',
-            isActive &&
-              !menuVisible &&
-              getActiveRowHighlightClass(highlightOpacity),
-            menuVisible && 'bg-accent',
+            'group relative isolate flex min-w-full w-fit items-center gap-0 py-0 pr-2 cursor-pointer before:pointer-events-none before:absolute before:inset-y-0 before:inset-x-1 before:-z-10 before:rounded-[8px]',
+            isActive
+              ? 'text-foreground before:bg-foreground/[0.04] hover:before:bg-foreground/[0.055]'
+              : 'text-foreground/80 hover:text-foreground hover:before:bg-foreground/[0.02]',
+            menuVisible && (isActive
+              ? 'before:bg-foreground/[0.055]'
+              : 'text-foreground before:bg-foreground/[0.02]'),
           )}
           style={{ paddingLeft: depth * 12 + 2 }}
           onClick={(event) => {
@@ -406,7 +387,7 @@ function TreeNodeItem(props: TreeNodeItemProps) {
             >
               <ChevronDown
                 className={cn(
-                  'transition-transform',
+                  'text-muted-foreground group-hover/button:text-foreground',
                   isCollapsed && '-rotate-90',
                 )}
               />
@@ -432,20 +413,20 @@ function TreeNodeItem(props: TreeNodeItemProps) {
             {node.heading.text}
           </span>
         </ContextMenuTrigger>
-        <ContextMenuContent container={portalContainer} finalFocus={false}>
+        <ContextMenuContent container={portalContainer} finalFocus={false} className="min-w-24">
           <ContextMenuGroup>
             <ContextMenuItem onClick={() => onJump(node.index)}>
-              跳转到标题
+              跳转
             </ContextMenuItem>
             {!isLeaf && (
               <>
                 <ContextMenuItem
                   onClick={() => onCollapseRecursive(node.index)}
                 >
-                  递归折叠
+                  全部折叠
                 </ContextMenuItem>
                 <ContextMenuItem onClick={() => onExpandRecursive(node.index)}>
-                  递归展开
+                  全部展开
                 </ContextMenuItem>
               </>
             )}

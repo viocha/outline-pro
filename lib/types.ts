@@ -69,8 +69,6 @@ export interface Settings {
   autoHighlightActive: boolean;
   /** 目录标题字号（px） */
   fontSize: number;
-  /** 高亮背景色透明度 (%) */
-  highlightOpacity: 10 | 20 | 30 | 40 | 50;
   /** 非叶子节点点击空白处时是否跳转到标题 */
   nonLeafBlankAreaJump: boolean;
   /** 点击大纲后标题在可视区域中的位置 */
@@ -80,7 +78,6 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   autoHighlightActive: false,
   fontSize: 13,
-  highlightOpacity: 30,
   nonLeafBlankAreaJump: false,
   scrollPosition: 'top',
 };
@@ -89,7 +86,11 @@ export const SETTINGS_KEY = 'outline_pro_settings';
 
 export async function loadSettings(): Promise<Settings> {
   const data = await chrome.storage.sync.get(SETTINGS_KEY);
-  return { ...DEFAULT_SETTINGS, ...(data[SETTINGS_KEY] ?? {}) };
+  const { autoHighlightActive, fontSize, nonLeafBlankAreaJump, scrollPosition } = {
+    ...DEFAULT_SETTINGS,
+    ...(data[SETTINGS_KEY] ?? {}),
+  };
+  return { autoHighlightActive, fontSize, nonLeafBlankAreaJump, scrollPosition };
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {

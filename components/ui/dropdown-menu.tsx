@@ -232,7 +232,7 @@ function DropdownMenuSeparator({
   return (
     <MenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn('-mx-1 my-1 h-px bg-border', className)}
+      className={cn('-mx-1 my-1 h-0 shrink-0 self-stretch border-t border-border', className)}
       {...props}
     />
   );

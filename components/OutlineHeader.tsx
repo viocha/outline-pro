@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -9,11 +9,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuSeparator,
   DropdownMenuCheckboxItem,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import {
   Minus,
@@ -59,8 +54,6 @@ export default function OutlineHeader({
   onClose,
 }: OutlineHeaderProps) {
   const savingSettingRef = useRef(false);
-  const [opacityMenuOpen, setOpacityMenuOpen] = useState(false);
-  const [opacityMenuVisible, setOpacityMenuVisible] = useState(false);
 
   async function changeSetting(patch: Partial<Settings>) {
     if (savingSettingRef.current) return;
@@ -162,7 +155,7 @@ export default function OutlineHeader({
               align="end"
               container={portalContainer}
               finalFocus={false}
-              className="w-max"
+              className="flex w-max flex-col"
             >
               <DropdownMenuGroup>
                 <DropdownMenuCheckboxItem
@@ -177,33 +170,9 @@ export default function OutlineHeader({
                 >
                   高亮当前标题
                 </DropdownMenuCheckboxItem>
-                <DropdownMenuSub
-                  open={opacityMenuOpen}
-                  onOpenChange={open => {
-                    setOpacityMenuOpen(open);
-                    if (open) setOpacityMenuVisible(true);
-                  }}
-                  onOpenChangeComplete={open => {
-                    if (!open) setOpacityMenuVisible(false);
-                  }}
-                >
-                  <DropdownMenuSubTrigger className={cn(opacityMenuVisible && 'bg-accent text-accent-foreground')}>
-                    高亮透明度
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent container={portalContainer} finalFocus={interactionType => interactionType === 'keyboard'}>
-                    <DropdownMenuRadioGroup
-                      value={String(settings.highlightOpacity)}
-                      onValueChange={value => void changeSetting({ highlightOpacity: Number(value) as Settings['highlightOpacity'] })}
-                    >
-                      {([10, 20, 30, 40, 50] as const).map(opacity => (
-                        <DropdownMenuRadioItem key={opacity} value={String(opacity)} closeOnClick={false} onClick={() => setOpacityMenuOpen(false)}>
-                          {opacity}%
-                        </DropdownMenuRadioItem>
-                      ))}
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-                <DropdownMenuSeparator />
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
                 <DropdownMenuLabel>展开层级</DropdownMenuLabel>
                 {Array.from(
                   { length: Math.min(levelLimit, 6) },
@@ -216,9 +185,11 @@ export default function OutlineHeader({
                     第 {level} 级
                   </DropdownMenuItem>
                 ))}
-                {validThresholds.length > 0 && (
-                  <>
-                    <DropdownMenuSeparator />
+              </DropdownMenuGroup>
+              {validThresholds.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
                     <DropdownMenuLabel>智能折叠</DropdownMenuLabel>
                     {validThresholds.map((t) => (
                       <DropdownMenuItem
@@ -228,9 +199,11 @@ export default function OutlineHeader({
                         超过 {t} 项
                       </DropdownMenuItem>
                     ))}
-                  </>
-                )}
-                <DropdownMenuSeparator />
+                  </DropdownMenuGroup>
+                </>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
                 <DropdownMenuItem onClick={() => {
                   void chrome.runtime.sendMessage({ action: 'OPEN_OPTIONS' }).catch(console.error);
                 }}>

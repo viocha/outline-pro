@@ -654,7 +654,6 @@ export default function FloatingApp({
             collapsedSet={collapsedSet}
             onCollapsedSetChange={setCollapsedSet}
             activeIndex={settings.autoHighlightActive ? activeIndex : undefined}
-            highlightOpacity={settings.highlightOpacity}
             fontSize={settings.fontSize}
             nonLeafBlankAreaJump={settings.nonLeafBlankAreaJump}
             onJump={jumpTo}
