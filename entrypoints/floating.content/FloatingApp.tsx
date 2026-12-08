@@ -626,7 +626,7 @@ export default function FloatingApp({
     >
       <div
         ref={panelRef}
-        className="relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xl shadow-black/10 animate-in fade-in-0 zoom-in-95 duration-150"
+        className="relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-xl shadow-black/10 animate-in fade-in-0 zoom-in-95 duration-150"
       >
         <OutlineHeader
           mode="floating"
