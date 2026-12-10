@@ -6,7 +6,7 @@ import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Slider } from '@/components/ui/slider';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, updateSettings, type Settings } from '@/lib/types';
 
@@ -17,6 +17,7 @@ const shortcutLabels = [
 
 export default function Options() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [scrollPositionDraft, setScrollPositionDraft] = useState(String(DEFAULT_SETTINGS.scrollPosition));
   const [commands, setCommands] = useState<chrome.commands.Command[] | null>(null);
   const [error, setError] = useState('');
   const [shortcutError, setShortcutError] = useState('');
@@ -26,7 +27,9 @@ export default function Options() {
 
   const refreshSettings = useCallback((value: Settings) => {
     savedSettings.current = value;
-    setSettings(Object.assign({}, value, ...pendingUpdates.current));
+    const next = Object.assign({}, value, ...pendingUpdates.current);
+    setSettings(next);
+    setScrollPositionDraft(String(next.scrollPosition));
   }, []);
 
   const refreshCommands = useCallback(async () => {
@@ -121,7 +124,7 @@ export default function Options() {
                       max={24}
                       step={1}
                       defaultValue={settings.fontSize}
-                      className="w-20"
+                      className="w-16 px-2"
                       onBlur={event => {
                         const value = event.currentTarget.valueAsNumber;
                         if (Number.isInteger(value) && value >= 10 && value <= 24) {
@@ -153,23 +156,60 @@ export default function Options() {
             </CardHeader>
             <CardContent>
               <FieldGroup className="gap-3">
-                <Field orientation="horizontal">
-                  <FieldLabel id="scroll-position-label">跳转位置</FieldLabel>
-                  <ToggleGroup
-                    variant="outline"
-                    spacing={0}
-                    aria-labelledby="scroll-position-label"
-                    value={[settings.scrollPosition]}
-                    onValueChange={values => {
-                      const value = values[0];
-                      if (value === 'top' || value === 'fifth' || value === 'quarter' || value === 'center') void update({ scrollPosition: value });
-                    }}
-                  >
-                    <ToggleGroupItem value="top" className="font-normal">顶部</ToggleGroupItem>
-                    <ToggleGroupItem value="fifth" className="font-normal">1/5</ToggleGroupItem>
-                    <ToggleGroupItem value="quarter" className="font-normal">1/4</ToggleGroupItem>
-                    <ToggleGroupItem value="center" className="font-normal">中间</ToggleGroupItem>
-                  </ToggleGroup>
+                <Field orientation="horizontal" className="items-center gap-3">
+                  <FieldLabel id="scroll-position-label" htmlFor="scroll-position" className="!flex-none">
+                    跳转位置
+                  </FieldLabel>
+                  <div className="ml-auto flex w-60 max-w-[40%] flex-none items-center gap-2">
+                    <span className="shrink-0 text-xs text-muted-foreground">0%</span>
+                    <Slider
+                      aria-labelledby="scroll-position-label"
+                      min={0}
+                      max={50}
+                      step={1}
+                      value={[Math.min(50, Math.max(0, Number(scrollPositionDraft) || 0))]}
+                      onValueChange={value => {
+                        const percentage = typeof value === 'number' ? value : value[0] ?? 0;
+                        setScrollPositionDraft(String(percentage));
+                      }}
+                      onValueCommitted={value => {
+                        const percentage = typeof value === 'number' ? value : value[0] ?? 0;
+                        setScrollPositionDraft(String(percentage));
+                        if (percentage !== settings.scrollPosition) void update({ scrollPosition: percentage });
+                      }}
+                    />
+                    <span className="shrink-0 text-xs text-muted-foreground">50%</span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Input
+                      id="scroll-position"
+                      type="number"
+                      min={0}
+                      max={50}
+                      step={1}
+                      value={scrollPositionDraft}
+                      className="w-16 px-2"
+                      onChange={event => setScrollPositionDraft(event.currentTarget.value)}
+                      onBlur={event => {
+                        const rawValue = event.currentTarget.value.trim();
+                        const value = event.currentTarget.valueAsNumber;
+                        if (rawValue !== '' && Number.isInteger(value) && value >= 0 && value <= 50) {
+                          setScrollPositionDraft(String(value));
+                          if (value !== settings.scrollPosition) void update({ scrollPosition: value });
+                        } else {
+                          setScrollPositionDraft(String(settings.scrollPosition));
+                        }
+                      }}
+                      onKeyDown={event => {
+                        if (event.key === 'Escape') {
+                          event.currentTarget.value = String(settings.scrollPosition);
+                          setScrollPositionDraft(String(settings.scrollPosition));
+                        }
+                        if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
+                      }}
+                    />
+                    <span className="text-sm text-muted-foreground">%</span>
+                  </div>
                 </Field>
                 <SwitchField
                   id="blank-jump"

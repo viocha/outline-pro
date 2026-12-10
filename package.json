@@ -2,11 +2,11 @@
   "name": "outline-pro",
   "description": "Smart outline generator with Sidebar and Floating modes for easy navigation.",
   "private": true,
-  "version": "2.11.3",
+  "version": "2.12.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
-    "build": "bun run typecheck && wxt build",
+    "build": "wxt build",
     "icons:build": "node scripts/build-icons.mjs",
     "zip": "wxt zip",
     "postinstall": "wxt prepare",

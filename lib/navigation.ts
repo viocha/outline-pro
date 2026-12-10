@@ -1,7 +1,7 @@
 import type { Settings } from './types';
 
 export function getScrollPositionRatio(position: Settings['scrollPosition']): number {
-  return { top: 0, fifth: 0.2, quarter: 0.25, center: 0.5 }[position];
+  return position / 100;
 }
 
 /** 获取页面当前阅读位置；供侧栏轮询和悬浮面板共用。 */

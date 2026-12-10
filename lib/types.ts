@@ -72,14 +72,14 @@ export interface Settings {
   /** 非叶子节点点击空白处时是否跳转到标题 */
   nonLeafBlankAreaJump: boolean;
   /** 点击大纲后标题在可视区域中的位置 */
-  scrollPosition: 'top' | 'fifth' | 'quarter' | 'center';
+  scrollPosition: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   autoHighlightActive: false,
   fontSize: 13,
   nonLeafBlankAreaJump: false,
-  scrollPosition: 'top',
+  scrollPosition: 0,
 };
 
 export const SETTINGS_KEY = 'outline_pro_settings';
