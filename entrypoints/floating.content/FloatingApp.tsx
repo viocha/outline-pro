@@ -1,4 +1,4 @@
-import { getScrollPositionRatio, jumpToHeading } from '@/lib/navigation';
+import { getActiveHeadingIndex, getScrollPositionRatio, jumpToHeading } from '@/lib/navigation';
 import '@fontsource-variable/geist';
 import {
   useState,
@@ -27,8 +27,6 @@ import {
   saveScrollState,
 } from '@/lib/types';
 import '@/assets/main.css';
-
-const ACTIVE_HEADING_TOLERANCE_PX = 12;
 
 interface FloatingAppProps {
   registerCommand: (
@@ -435,19 +433,6 @@ export default function FloatingApp({
     [settings.autoHighlightActive, settings.scrollPosition],
   );
 
-  // Select/highlight heading text
-  const selectRange = useCallback((index: number) => {
-    const el = getOutlineHeadingElements()[index];
-    if (!el) return;
-    const range = document.createRange();
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    range.selectNodeContents(el);
-    selection?.addRange(range);
-    el.scrollIntoView({ behavior: 'instant', block: 'center' });
-    setTimeout(() => selection?.removeAllRanges(), 500);
-  }, []);
-
   const switchToSidebar = useCallback(() => {
     hidePanel();
     chrome.runtime.sendMessage({ action: 'OPEN_SIDEPANEL' });
@@ -459,32 +444,20 @@ export default function FloatingApp({
       return;
     }
 
-    const getActive = () => {
-      const els = getOutlineHeadingElements();
-      if (els.length === 0) return -1;
-      const threshold =
-        window.innerHeight * (getScrollPositionRatio(settings.scrollPosition)) +
-        ACTIVE_HEADING_TOLERANCE_PX;
-      let active = 0;
-      for (let i = 0; i < els.length; i++) {
-        const rect = els[i]!.getBoundingClientRect();
-        if (rect.top <= threshold) {
-          active = i;
-        } else {
-          break;
-        }
-      }
-      return active;
-    };
-
     const handleScroll = () => {
-      setActiveIndex(getActive());
+      setActiveIndex(getActiveHeadingIndex(getScrollPositionRatio(settings.scrollPosition)));
     };
 
-    // Set initial value
-    setActiveIndex(getActive());
+    setActiveIndex(getActiveHeadingIndex(getScrollPositionRatio(settings.scrollPosition)));
+    // 捕获嵌套滚动容器，同时监听页面滚动和视口尺寸变化。
+    document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('resize', handleScroll);
+    return () => {
+      document.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
   }, [settings.autoHighlightActive, settings.scrollPosition, visible, headings]);
 
   // --- Drag logic ---
@@ -657,7 +630,6 @@ export default function FloatingApp({
             fontSize={settings.fontSize}
             nonLeafBlankAreaJump={settings.nonLeafBlankAreaJump}
             onJump={jumpTo}
-            onHighlight={selectRange}
           />
         </ScrollArea>
 

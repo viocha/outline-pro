@@ -1,4 +1,4 @@
-import { getScrollPositionRatio, jumpToHeading } from '@/lib/navigation';
+import { getActiveHeadingIndex, getScrollPositionRatio, jumpToHeading } from '@/lib/navigation';
 import {
   useState,
   useRef,
@@ -23,8 +23,6 @@ import {
   loadScrollState,
   saveScrollState,
 } from '@/lib/types';
-
-const ACTIVE_HEADING_TOLERANCE_PX = 12;
 
 type HeadingsUpdateMode = 'reset' | 'restore' | 'preserve';
 
@@ -261,32 +259,6 @@ export default function SidePanel() {
     [settings.autoHighlightActive, settings.scrollPosition],
   );
 
-  const selectRange = useCallback((index: number) => {
-    if (currentTabIdRef.current === null) return;
-    chrome.scripting.executeScript({
-      target: { tabId: currentTabIdRef.current },
-      args: [index],
-      func: (idx: number) => {
-        const els = Array.from(
-          document.querySelectorAll('h1, h2, h3, h4, h5, h6'),
-        ).filter(
-          (node): node is HTMLElement =>
-            node instanceof HTMLElement &&
-            node.innerText.trim().replaceAll('\n', ' ').length > 0,
-        );
-        const startNode = els[idx];
-        if (!startNode) return;
-        const range = document.createRange();
-        const selection = window.getSelection();
-        selection?.removeAllRanges();
-        range.selectNodeContents(startNode);
-        selection?.addRange(range);
-        startNode.scrollIntoView({ behavior: 'instant', block: 'center' });
-        setTimeout(() => selection?.removeAllRanges(), 500);
-      },
-    });
-  }, []);
-
   const switchToFloating = useCallback(async () => {
     try {
       await chrome.runtime.sendMessage({
@@ -299,55 +271,32 @@ export default function SidePanel() {
     }
   }, []);
 
-  // Detect which heading is currently in view (sidepanel runs in extension context)
+  // Detect the heading nearest the top of the page's active scroll viewport.
   useEffect(() => {
     if (!settings.autoHighlightActive || currentTabIdRef.current === null) {
       setActiveIndex(-1);
       return;
     }
 
-    let rafId: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout>;
     const pollActive = () => {
       if (currentTabIdRef.current === null) return;
       chrome.scripting
         .executeScript({
           target: { tabId: currentTabIdRef.current },
-          args: [getScrollPositionRatio(settings.scrollPosition), ACTIVE_HEADING_TOLERANCE_PX],
-          func: (viewportRatio: number, tolerancePx: number) => {
-            const els = Array.from(
-              document.querySelectorAll('h1, h2, h3, h4, h5, h6'),
-            ).filter(
-              (node): node is HTMLElement =>
-                node instanceof HTMLElement &&
-                node.innerText.trim().replaceAll('\n', ' ').length > 0,
-            );
-            if (els.length === 0) return -1;
-            // 按跳转位置识别当前阅读的标题。
-            const threshold = window.innerHeight * viewportRatio + tolerancePx;
-            let active = 0;
-            for (let i = 0; i < els.length; i++) {
-              const rect = els[i]!.getBoundingClientRect();
-              if (rect.top <= threshold) {
-                active = i;
-              } else {
-                break;
-              }
-            }
-            return active;
-          },
+          args: [getScrollPositionRatio(settings.scrollPosition)],
+          func: getActiveHeadingIndex,
         })
         .then((results: chrome.scripting.InjectionResult<number>[]) => {
-          const idx = results?.[0]?.result;
-          if (typeof idx === 'number' && idx >= 0) {
-            setActiveIndex(idx);
-          }
+          const index = results?.[0]?.result;
+          if (typeof index === 'number') setActiveIndex(index);
         })
         .catch(() => {});
-      rafId = setTimeout(pollActive, 300);
+      timer = setTimeout(pollActive, 300);
     };
 
     pollActive();
-    return () => clearTimeout(rafId);
+    return () => clearTimeout(timer);
   }, [settings.autoHighlightActive, settings.scrollPosition, headings]);
 
   // Initial load and event listeners
@@ -421,7 +370,6 @@ export default function SidePanel() {
             fontSize={settings.fontSize}
             nonLeafBlankAreaJump={settings.nonLeafBlankAreaJump}
             onJump={jumpTo}
-            onHighlight={selectRange}
           />
         )}
       </ScrollArea>

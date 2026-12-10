@@ -61,7 +61,6 @@ interface OutlineTreeProps {
   activeIndex?: number;
   nonLeafBlankAreaJump?: boolean;
   onJump: (index: number) => void;
-  onHighlight: (index: number) => void;
 }
 
 const OutlineTree = forwardRef<OutlineTreeRef, OutlineTreeProps>(
@@ -75,7 +74,6 @@ const OutlineTree = forwardRef<OutlineTreeRef, OutlineTreeProps>(
       activeIndex,
       nonLeafBlankAreaJump = false,
       onJump,
-      onHighlight,
     },
     ref,
   ) => {
@@ -306,7 +304,6 @@ const OutlineTree = forwardRef<OutlineTreeRef, OutlineTreeProps>(
             nonLeafBlankAreaJump={nonLeafBlankAreaJump}
             onToggle={toggleCollapse}
             onJump={onJump}
-            onHighlight={onHighlight}
             portalContainer={portalContainer}
             onCollapseRecursive={collapseSubtree}
             onExpandRecursive={expandSubtree}
@@ -327,7 +324,6 @@ interface TreeNodeItemProps {
   portalContainer?: HTMLElement | null;
   onToggle: (index: number) => void;
   onJump: (index: number) => void;
-  onHighlight: (index: number) => void;
   onCollapseRecursive: (index: number) => void;
   onExpandRecursive: (index: number) => void;
 }
@@ -342,7 +338,6 @@ function TreeNodeItem(props: TreeNodeItemProps) {
     portalContainer,
     onToggle,
     onJump,
-    onHighlight,
     onCollapseRecursive,
     onExpandRecursive,
   } = props;
@@ -365,7 +360,7 @@ function TreeNodeItem(props: TreeNodeItemProps) {
           render={<div />}
           data-active-row={isActive ? 'true' : undefined}
           className={cn(
-            'group relative isolate flex min-w-full w-fit items-center gap-0 py-0 pr-2 cursor-pointer before:pointer-events-none before:absolute before:inset-y-0 before:inset-x-1 before:-z-10 before:rounded-[8px]',
+            'group relative isolate flex min-w-full w-fit items-center gap-0 py-0 pr-2 cursor-pointer before:pointer-events-none before:absolute before:inset-y-0 before:inset-x-1 before:-z-10 before:rounded-[6px]',
             isActive
               ? 'text-foreground before:bg-foreground/[0.04] hover:before:bg-foreground/[0.055]'
               : 'text-foreground/80 hover:text-foreground hover:before:bg-foreground/[0.02]',
@@ -382,7 +377,7 @@ function TreeNodeItem(props: TreeNodeItemProps) {
         >
           {!isLeaf ? (
             <CollapsibleTrigger
-              render={<Button variant="ghost" size="icon-xs" className="size-5 bg-transparent transition-none active:not-aria-[haspopup]:translate-y-0 hover:bg-foreground/5 aria-expanded:bg-transparent aria-expanded:hover:bg-foreground/5" />}
+              render={<Button variant="ghost" size="icon-xs" className="size-5 rounded-[6px] bg-transparent transition-none active:not-aria-[haspopup]:translate-y-0 hover:bg-foreground/5 aria-expanded:bg-transparent aria-expanded:hover:bg-foreground/5" />}
               aria-label={`${isCollapsed ? '展开' : '折叠'} ${node.heading.text}`}
             >
               <ChevronDown
@@ -408,7 +403,6 @@ function TreeNodeItem(props: TreeNodeItemProps) {
                 onJump(node.index);
               }
             }}
-            onDoubleClick={() => onHighlight(node.index)}
           >
             {node.heading.text}
           </span>
