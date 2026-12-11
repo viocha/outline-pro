@@ -24,7 +24,7 @@
         "@types/react": "^19.2.13",
         "@types/react-dom": "^19.2.3",
         "@wxt-dev/module-react": "^1.2.2",
-        "reload-extension": "^0.4.3",
+        "reload-extension": "^0.4.4",
         "sharp": "^0.34.5",
         "vite": "^8.3.5",
         "web-ext": "^10.8.0",
@@ -1088,7 +1088,7 @@
 
     "registry-url": ["registry-url@6.0.1", "", { "dependencies": { "rc": "1.2.8" } }, "sha512-+crtS5QjFRqFCoQmvGduwYWEBng99ZvmFvF+cUJkGYF1L1BfU8C6Zp9T7f5vPAwyLkUExpvK+ANVZmGU49qi4Q=="],
 
-    "reload-extension": ["reload-extension@0.4.3", "", { "dependencies": { "commander": "^15.0.0", "ws": "^8.23.0" }, "os": "win32", "bin": { "reload-extension": "dist/cli.js" } }, "sha512-dmJU7j9KX+C3NItCRKvVq2+NtkfSzZmCRJu8BVd+wIUeVvnMGToeS0206en7mvBCtNXa8x0K/xOtj+Q5HokFBw=="],
+    "reload-extension": ["reload-extension@0.4.4", "", { "dependencies": { "commander": "^15.0.0", "ws": "^8.23.0" }, "os": "win32", "bin": { "reload-extension": "dist/cli.js" } }, "sha512-ZUZ9/uzaNZaO1m9H+y8ycmERD7zP7fBoymwGU+ztaOWV4ybMWp7erU6iBydcz15xJXajjppaunroreJs/8pDxQ=="],
 
     "require-directory": ["require-directory@2.1.1", "", {}, "sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q=="],
 
