@@ -67,7 +67,7 @@ export function getActiveHeadingIndex(viewportRatio: number): number {
     : 0;
   const viewportHeight = scrollContainer?.clientHeight ?? window.innerHeight;
   const threshold = viewportTop + viewportHeight * viewportRatio + 12;
-  let active = 0;
+  let active = -1;
   for (let index = 0; index < headings.length; index++) {
     if (headings[index]!.getBoundingClientRect().top > threshold) break;
     active = index;
